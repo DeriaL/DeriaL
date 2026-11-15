@@ -99,6 +99,17 @@ Client systems, with numbers I can back up:
 | No-show protection · clinic | No-shows down **43%** in two months | 5 days |
 | Booking agent · device repair | Lead to booked job **+62%**, takes bookings in UK/CZ/EN | 6 days |
 
+## Built since the summer
+
+My own systems, the ones I run rather than hand over:
+
+- **Command Center.** One self-hosted dashboard on my own VPS that pulls every live system into a single real-time view, with an AI manager I can talk to.
+- **Cold-outreach agent.** Finds leads, audits their websites, writes a personal email, sends it and learns from the replies. It runs the whole day without anyone watching.
+- **FrontCALL.** An AI receptionist for WhatsApp, Telegram and Messenger, with a retrieval engine I wrote myself and a clean handoff to a human.
+- **Video studio and autoposting.** Short videos and posts generated per brand, then published only after a person approves them in Telegram.
+- **FixMaster.** An AI front desk plus lead hunting for a PC-repair business, so the phone gets answered and people who need a repair get found.
+- **VIDOMO.** A consumer product: a destiny-matrix calculator that turns the result into a live AI conversation instead of static text.
+
 ## How one of these is actually put together
 
 The model call is a single box in the middle. Everything around it is the job:
@@ -148,7 +159,7 @@ whether a feature is allowed to go live at all.
 <div align="center">
 
 <img
-  src="https://raw.githubusercontent.com/DeriaL/DeriaL/main/stats.svg?v=3"
+  src="https://raw.githubusercontent.com/DeriaL/DeriaL/main/stats.svg?v=4"
   alt="Contributions all time and over the last year, active days, longest streak, busiest day"
   width="100%"
 />
@@ -156,7 +167,7 @@ whether a feature is allowed to go live at all.
 <br/><br/>
 
 <img
-  src="https://raw.githubusercontent.com/DeriaL/DeriaL/main/chart.svg?v=3"
+  src="https://raw.githubusercontent.com/DeriaL/DeriaL/main/chart.svg?v=4"
   alt="Contributions per month over the last twelve months"
   width="100%"
 />
@@ -164,17 +175,25 @@ whether a feature is allowed to go live at all.
 <br/><br/>
 
 <img
-  src="https://raw.githubusercontent.com/DeriaL/DeriaL/main/calendar.svg"
+  src="https://raw.githubusercontent.com/DeriaL/DeriaL/main/calendar.svg?v=4"
   alt="Contribution calendar for the last twelve months"
   width="100%"
 />
 
 </div>
 
-Nearly all of those commits land in private repositories. The numbers come straight
-from GitHub's own contribution data, pulled and drawn by
-[a script in this repo](scripts/generate-stats.mjs) — so nothing above is typed by
-hand or borrowed from someone else's server.
+Nearly all of those commits land in private repositories. I work from four GitHub
+logins — this one, `dayrioslife` for DayriOS, `IvanSMM01` for the agency platform and
+`derialpremium` for the academy site — so the numbers are their per-day contribution
+counts added together. Where GitHub can't attribute the work to any of them — commits
+under an author email that belongs to another login, a private repo this login has no
+access to, a repo that never got pushed — those commits are added from the git log on
+my own machine. If GitHub starts counting them itself, its number takes over, so
+nothing is counted twice.
+
+All of it is pulled and drawn by [a script in this repo](scripts/generate-stats.mjs);
+the git side is only dates and counts in [`data/git-daily.json`](data/git-daily.json).
+Nothing above is typed by hand or borrowed from someone else's server.
 
 ---
 

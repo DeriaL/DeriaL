@@ -1,7 +1,13 @@
 # .github/workflows/stats.yml
-# No secret needed: the account has "Include private contributions on my
+# No secret needed: every account listed in GH_LOGINS (DeriaL, dayrioslife,
+# IvanSMM01, derialpremium) should have "Include private contributions on my
 # profile" enabled, so exact per-day counts are public on
 # /users/<login>/contributions and the script reads them from there.
+# The accounts are the same person; their daily counts are summed.
+# data/git-daily.json (dates and counts from my own git history) adds the
+# commits GitHub can't attribute to any of these logins. A day never drops below
+# GitHub's count at snapshot time + those commits, and once GitHub counts them
+# itself its own number takes over, so nothing is counted twice.
 
 name: Stats
 
@@ -13,6 +19,7 @@ on:
     branches: [main]
     paths:
       - "scripts/generate-stats.mjs"
+      - "data/git-daily.json"
       - ".github/workflows/stats.yml"
 
 permissions:
@@ -32,19 +39,19 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Render stats.svg and chart.svg
+      - name: Render stats.svg, chart.svg and calendar.svg
         env:
-          GH_LOGIN: ${{ github.repository_owner }}
+          GH_LOGINS: ${{ github.repository_owner }},dayrioslife,IvanSMM01,derialpremium
         run: node scripts/generate-stats.mjs
 
       - name: Commit if changed
         run: |
-          if [ -n "$(git status --porcelain stats.svg chart.svg)" ]; then
+          if [ -n "$(git status --porcelain stats.svg chart.svg calendar.svg)" ]; then
             git config user.name  "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add stats.svg chart.svg
+            git add stats.svg chart.svg calendar.svg
             git commit -m "chore: refresh profile stats"
             git push
           else
-            echo "No change in stats.svg / chart.svg"
+            echo "No change in stats.svg / chart.svg / calendar.svg"
           fi

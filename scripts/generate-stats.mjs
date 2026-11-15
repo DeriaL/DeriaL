@@ -7,13 +7,19 @@
  * "Include private contributions on my profile" enabled, which makes the
  * per-day counts public on /users/<login>/contributions.
  *
- * Env: GH_LOGIN (default: DeriaL)
+ * One person, more than one GitHub account: the per-day counts of every login
+ * in GH_LOGINS are summed into a single calendar (each account needs the
+ * private-contributions switch on, otherwise only its public work is counted).
+ *
+ * Env: GH_LOGINS  comma-separated logins (default: DeriaL)
+ *      GH_LOGIN   legacy single-login fallback
  */
 
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
-const LOGIN = process.env.GH_LOGIN || 'DeriaL';
-const UA = { 'User-Agent': `${LOGIN}-profile-stats`, Accept: 'text/html,application/json' };
+const LOGINS = (process.env.GH_LOGINS || process.env.GH_LOGIN || 'DeriaL')
+  .split(',').map((s) => s.trim()).filter(Boolean);
+const UA = { 'User-Agent': `${LOGINS[0]}-profile-stats`, Accept: 'text/html,application/json' };
 
 const ACCENT = { from: '#0E7490', mid: '#1D4ED8', to: '#6D28D9' };
 const FONT = "'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
@@ -24,8 +30,8 @@ const attr = (tag, name) => {
 };
 
 /** Exact per-day counts for one calendar year, parsed from the public fragment. */
-async function year(y) {
-  const url = `https://github.com/users/${LOGIN}/contributions?from=${y}-01-01&to=${y}-12-31`;
+export async function year(login, y) {
+  const url = `https://github.com/users/${login}/contributions?from=${y}-01-01&to=${y}-12-31`;
   const res = await fetch(url, { headers: UA });
   if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
   const html = await res.text();
@@ -59,30 +65,69 @@ async function year(y) {
   const stated = html.match(/([\d,]+)\s*contributions?\s*in\s*\d{4}/i);
   if (stated) {
     const want = parseInt(stated[1].replace(/,/g, ''), 10);
-    if (want !== total) console.warn(`⚠ ${y}: parsed ${total}, page says ${want}`);
+    if (want !== total) console.warn(`⚠ ${login} ${y}: parsed ${total}, page says ${want}`);
   }
   return { days, total };
 }
 
-async function firstYear() {
+async function firstYear(login) {
   try {
-    const res = await fetch(`https://api.github.com/users/${LOGIN}`, { headers: UA });
+    const res = await fetch(`https://api.github.com/users/${login}`, { headers: UA });
     if (res.ok) return new Date((await res.json()).created_at).getUTCFullYear();
   } catch {}
   return new Date().getUTCFullYear() - 3;
 }
 
+/**
+ * Commits that no visible GitHub profile counts, taken from the git history on
+ * my own machine: { asOf, days: { 'YYYY-MM-DD': { gh, extra } } } — dates and
+ * counts only. `gh` is what the four logins showed for that day when the file
+ * was made, `extra` is how many commits GitHub could not attribute to any of
+ * them (a different author email, a private repo the profile has no access to,
+ * a repo that was never pushed). Optional; without the file only GitHub is used.
+ */
+function loadGitDaily() {
+  try {
+    return JSON.parse(readFileSync(new URL('../data/git-daily.json', import.meta.url), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
 async function collect() {
   const now = new Date();
   const thisYear = now.getUTCFullYear();
-  const start = Math.min(await firstYear(), thisYear);
+  const start = Math.min(...(await Promise.all(LOGINS.map(firstYear))), thisYear);
 
   let allTime = 0;
   const byDate = new Map();
-  for (let y = start; y <= thisYear; y++) {
-    const { days, total } = await year(y);
-    allTime += total;
-    for (const d of days) byDate.set(d.date, d.count);
+  const perLogin = {};
+  for (const login of LOGINS) {
+    perLogin[login] = 0;
+    for (let y = start; y <= thisYear; y++) {
+      const { days, total } = await year(login, y);
+      allTime += total;
+      perLogin[login] += total;
+      // accounts are summed, not overwritten
+      for (const d of days) byDate.set(d.date, (byDate.get(d.date) || 0) + d.count);
+    }
+  }
+
+  // Add the commits GitHub cannot see. A day never drops below
+  // (what GitHub showed when the file was made + the extra commits); if GitHub
+  // later starts counting them itself (email moved, access granted, repo
+  // pushed) its own number takes over, so nothing is counted twice. Days after
+  // `asOf` come from GitHub alone.
+  const gitLog = loadGitDaily();
+  let topUp = 0;
+  if (gitLog) {
+    for (const [date, v] of Object.entries(gitLog.days)) {
+      if (date > gitLog.asOf) continue;
+      const have = byDate.get(date) || 0;
+      const floor = v.gh + v.extra;
+      if (floor > have) { byDate.set(date, floor); topUp += floor - have; }
+    }
+    allTime += topUp;
   }
 
   // rolling 365 days
@@ -107,7 +152,7 @@ async function collect() {
   }
   const months = [...buckets.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-12);
 
-  return { allTime, yearTotal, activeDays, best, current, busiest, months, since: start };
+  return { allTime, yearTotal, activeDays, best, current, busiest, months, since: start, perLogin, topUp, days: window };
 }
 
 const fmt = (n) => n.toLocaleString('en-US');
@@ -210,10 +255,63 @@ ${DEFS}
 `;
 }
 
+/** 53-week heat-map of the same merged daily counts that feed stats.svg / chart.svg. */
+export function calendarSvg(s) {
+  const days = s.days;
+  const W = 1201, H = 269, x0 = 62, y0 = 74, step = 21, cell = 17;
+  const DAY = 864e5;
+  const first = new Date(`${days[0].date}T00:00:00Z`);
+  const gridStart = first.getTime() - first.getUTCDay() * DAY; // Sunday on/before the first day
+
+  const nz = days.map((d) => d.count).filter((c) => c > 0).sort((a, b) => a - b);
+  const q = (p) => nz[Math.min(nz.length - 1, Math.floor(p * nz.length))] ?? 1;
+  const t1 = q(0.25), t2 = q(0.5), t3 = q(0.75);
+  const PAL = ['rgba(255,255,255,0.10)', 'rgba(103,232,249,0.42)', 'rgba(56,189,248,0.68)', 'rgba(129,140,248,0.88)', '#C4B5FD'];
+  const level = (c) => (c <= 0 ? 0 : c <= t1 ? 1 : c <= t2 ? 2 : c <= t3 ? 3 : 4);
+
+  const cells = [];
+  const months = [];
+  let lastMonthX = -1e9;
+  for (const d of days) {
+    const t = new Date(`${d.date}T00:00:00Z`);
+    const col = Math.floor((t.getTime() - gridStart) / (7 * DAY));
+    const x = x0 + col * step;
+    const y = y0 + t.getUTCDay() * step;
+    cells.push(`<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="3.5" fill="${PAL[level(d.count)]}"/>`);
+    if (t.getUTCDate() === 1 && x - lastMonthX >= 40) {
+      const m = t.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
+      months.push(`<text x="${x}" y="62" font-size="12" fill="#ffffff" fill-opacity="0.72">${m}</text>`);
+      lastMonthX = x;
+    }
+  }
+  const dow = [['Mon', 1], ['Wed', 3], ['Fri', 5]]
+    .map(([l, r]) => `<text x="50" y="${y0 + r * step + 14}" font-size="11" fill="#ffffff" fill-opacity="0.60" text-anchor="end">${l}</text>`)
+    .join('\n  ');
+  const legend = PAL.map((c, i) => `<rect x="${988 + i * 21}" y="243" width="${cell}" height="${cell}" rx="3.5" fill="${c}"/>`).join('\n  ');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Contribution calendar, ${esc(fmt(s.yearTotal))} contributions across ${s.activeDays} active days in the last twelve months">
+${DEFS}
+  <rect width="${W}" height="${H}" rx="14" fill="url(#band)"/>
+  <rect width="${W}" height="${H}" rx="14" fill="url(#sheen)"/>
+  <g font-family="${FONT}">
+    <text x="${x0}" y="34" font-size="16" font-weight="700" fill="#ffffff">Contribution calendar</text>
+    <text x="${x0}" y="52" font-size="12" fill="#ffffff" fill-opacity="0.70">${esc(fmt(s.yearTotal))} contributions &#183; ${s.activeDays} active days &#183; busiest day ${s.busiest.count}</text>
+  ${months.join('\n  ')}
+  ${dow}
+  ${cells.join('\n  ')}
+  <text x="980" y="256" font-size="11" fill="#ffffff" fill-opacity="0.62" text-anchor="end">Less</text>
+  ${legend}
+  <text x="1097" y="256" font-size="11" fill="#ffffff" fill-opacity="0.62">More</text>
+  </g>
+</svg>
+`;
+}
+
 // run as a script, not when imported
 if (process.argv[1] && process.argv[1].endsWith('generate-stats.mjs')) {
   const s = await collect();
   writeFileSync('stats.svg', statsSvg(s));
   writeFileSync('chart.svg', chartSvg(s));
-  console.log(JSON.stringify({ ...s, months: undefined, busiest: s.busiest }, null, 2));
+  writeFileSync('calendar.svg', calendarSvg(s));
+  console.log(JSON.stringify({ ...s, months: undefined, days: undefined, busiest: s.busiest }, null, 2));
 }

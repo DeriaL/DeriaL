@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 150" width="1200" height="150" role="img" aria-label="1,903 contributions all time, 1,897 in the last twelve months, 107 active days, longest streak 16 days, busiest day 144">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 150" width="1200" height="150" role="img" aria-label="5,538 contributions all time, 5,525 in the last twelve months, 214 active days, longest streak 41 days, busiest day 156">
 
   <defs>
     <linearGradient id="band" x1="0" y1="0" x2="1" y2="0">
@@ -27,15 +27,15 @@
   <rect x="720.0" y="30" width="1.5" height="90" fill="url(#rule)"/>
   <rect x="960.0" y="30" width="1.5" height="90" fill="url(#rule)"/>
   <g font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle">
-    <text x="120.0" y="78" font-size="42" font-weight="700" fill="#ffffff">1,903</text>
+    <text x="120.0" y="78" font-size="42" font-weight="700" fill="#ffffff">5,538</text>
     <text x="120.0" y="104" font-size="12" font-weight="500" fill="#ffffff" fill-opacity="0.80" letter-spacing="1.4">TOTAL CONTRIBUTIONS</text>
-    <text x="360.0" y="78" font-size="42" font-weight="700" fill="#ffffff">1,897</text>
+    <text x="360.0" y="78" font-size="42" font-weight="700" fill="#ffffff">5,525</text>
     <text x="360.0" y="104" font-size="12" font-weight="500" fill="#ffffff" fill-opacity="0.80" letter-spacing="1.4">LAST 12 MONTHS</text>
-    <text x="600.0" y="78" font-size="42" font-weight="700" fill="#ffffff">107</text>
+    <text x="600.0" y="78" font-size="42" font-weight="700" fill="#ffffff">214</text>
     <text x="600.0" y="104" font-size="12" font-weight="500" fill="#ffffff" fill-opacity="0.80" letter-spacing="1.4">ACTIVE DAYS</text>
-    <text x="840.0" y="78" font-size="42" font-weight="700" fill="#ffffff">16</text>
+    <text x="840.0" y="78" font-size="42" font-weight="700" fill="#ffffff">41</text>
     <text x="840.0" y="104" font-size="12" font-weight="500" fill="#ffffff" fill-opacity="0.80" letter-spacing="1.4">LONGEST STREAK</text>
-    <text x="1080.0" y="78" font-size="42" font-weight="700" fill="#ffffff">144</text>
+    <text x="1080.0" y="78" font-size="42" font-weight="700" fill="#ffffff">156</text>
     <text x="1080.0" y="104" font-size="12" font-weight="500" fill="#ffffff" fill-opacity="0.80" letter-spacing="1.4">BUSIEST DAY</text>
   </g>
 </svg>
