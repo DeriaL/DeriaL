@@ -181,20 +181,6 @@ whether a feature is allowed to go live at all.
 />
 
 </div>
-
-Nearly all of those commits land in private repositories. I work from four GitHub
-logins — this one, `dayrioslife` for DayriOS, `IvanSMM01` for the agency platform and
-`derialpremium` for the academy site — so the numbers are their per-day contribution
-counts added together. Where GitHub can't attribute the work to any of them — commits
-under an author email that belongs to another login, a private repo this login has no
-access to, a repo that never got pushed — those commits are added from the git log on
-my own machine. If GitHub starts counting them itself, its number takes over, so
-nothing is counted twice.
-
-All of it is pulled and drawn by [a script in this repo](scripts/generate-stats.mjs);
-the git side is only dates and counts in [`data/git-daily.json`](data/git-daily.json).
-Nothing above is typed by hand or borrowed from someone else's server.
-
 ---
 
 <div align="center">
